@@ -1,0 +1,17 @@
+# Whitelist: ignore everything, then allow only files that hold no store data.
+# The local analysis ("Sales analysis/") has the real sales data baked into its
+# CSVs, JSON, HTML pages, screenshots and even some script text, so it never goes in.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/import-dashboard/
+
+# Inside the import dashboard: never commit a data file, even one dropped in by accident.
+/import-dashboard/**/*.csv
+/import-dashboard/**/*.tsv
+/import-dashboard/**/*.xlsx
+/import-dashboard/**/*.xls
+/import-dashboard/**/*.json
+/import-dashboard/**/*.png
+/import-dashboard/**/*.zip
