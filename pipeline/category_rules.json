@@ -1,0 +1,12 @@
+{
+  "_about": "Keyword rules for products without a category. Rules are checked top to bottom; the first rule with a keyword found in the lower-cased product title wins; 'default' is used when nothing matches. With match = 'word-start' a keyword must begin a word ('cola' does not match 'chocolate'); 'substring' matches anywhere. These are general grocery rules; copy the file, add the words your own product names use, and pass it with --rules.",
+  "match": "word-start",
+  "default": "Packaged food & staples",
+  "rules": [
+    ["Services & fees", ["delivery charge", "delivery fee", "service charge", "shipping", "top-up", "gift card", "fee"]],
+    ["Personal care & hygiene", ["soap", "deodorant", "lotion", "shampoo", "cologne", "perfume", "razor", "tooth", "hair", "mask", "serum", "moistur", "balm", "conditioner", "body wash", "tissue", "detergent"]],
+    ["Beverages", ["juice", "tea", "coffee", "drink", "soda", "cola", "water", "milk", "malt", "syrup", "cocoa", "herbal", "energy"]],
+    ["Snacks, sweets & bakery", ["pastry", "cake", "wafer", "muffin", "donut", "bun", "bakery", "bread", "chips", "crisps", "biscuit", "cookie", "candy", "chocolate", "ice cream", "gelato", "popcorn", "snack", "sweet", "cracker"]],
+    ["Fresh & prepared food", ["fruit", "vegetable", "banana", "mango", "avocado", "tomato", "carrot", "spinach", "meat", "chicken", "beef", "lamb", "fish", "salmon", "seafood", "shrimp", "egg", "tofu", "tempeh", "fresh", "meal", "soup", "salad"]]
+  ]
+}
