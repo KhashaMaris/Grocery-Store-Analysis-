@@ -1,0 +1,58 @@
+/* Colour tokens for light and dark mode. Dark applies when the OS asks for it (unless the
+   toggle chose light) or when the toggle chose dark. */
+:root {
+  color-scheme: light;
+  --bg: #f4f4f1;
+  --surface: #fcfcfb;
+  --surface-2: #f0efeb;
+  --border: #e2e1dc;
+  --grid: #ebeae6;
+  --fg: #0b0b0b;
+  --fg-2: #52514e;
+  --muted: #7a7974;
+  --series-1: #2a78d6;
+  --bar-neutral: #b9b8b2;
+  --good: #008300;
+  --bad: #c43c3b;
+  --warn-bg: #fff6e0;
+  --warn-fg: #7a5200;
+  --focus: #2a78d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121211;
+    --surface: #1a1a19;
+    --surface-2: #232321;
+    --border: #33332f;
+    --grid: #2a2a27;
+    --fg: #f0efec;
+    --fg-2: #c3c2b7;
+    --muted: #96958d;
+    --series-1: #3987e5;
+    --bar-neutral: #5c5b57;
+    --good: #0ca30c;
+    --bad: #e66767;
+    --warn-bg: #3a2e12;
+    --warn-fg: #f0cf85;
+    --focus: #3987e5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211;
+  --surface: #1a1a19;
+  --surface-2: #232321;
+  --border: #33332f;
+  --grid: #2a2a27;
+  --fg: #f0efec;
+  --fg-2: #c3c2b7;
+  --muted: #96958d;
+  --series-1: #3987e5;
+  --bar-neutral: #5c5b57;
+  --good: #0ca30c;
+  --bad: #e66767;
+  --warn-bg: #3a2e12;
+  --warn-fg: #f0cf85;
+  --focus: #3987e5;
+}

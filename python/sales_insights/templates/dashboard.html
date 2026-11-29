@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<script>try { var t = localStorage.getItem('ta-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<style>
+__CSS__</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top"><h1>__TITLE__</h1><button type="button" class="theme-btn" id="theme-toggle">☾ Dark mode</button></div>
+    <div class="meta" id="meta"></div>
+    <div class="meta" id="tut-link"></div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-overview" data-tab="overview">Overview</button>
+      <button class="tab" role="tab" id="tab-insights" data-tab="insights">Insights</button>
+      <button class="tab" role="tab" id="tab-products" data-tab="products">Products</button>
+      <button class="tab" role="tab" id="tab-forecast" data-tab="forecast">Forecast</button>
+    </nav>
+    <div class="note" id="fc-note" hidden></div>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="Key figures"></section>
+
+  <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+    <div class="card">
+      <h2 id="cat-title"></h2>
+      <div class="sub" id="cat-sub"></div>
+      <div id="cat-chart-overview"></div>
+      <p class="insight" id="insight"></p>
+    </div>
+    <div id="takeaways"></div>
+  </section>
+
+  <section class="panel" id="panel-insights" role="tabpanel" aria-labelledby="tab-insights">
+    <p class="lead-note">What the numbers imply, and how sure we can be. Each badge shows the strength of the evidence; open "How this was worked out" under a card for the method. Click a product or type in a chart to explore it.</p>
+    <div class="seg ifilter" role="group" aria-label="Insight type" id="ifilter" style="margin-bottom:12px"></div>
+    <div class="igrid" id="igrid"></div>
+  </section>
+
+  <section class="panel" id="panel-products" role="tabpanel" aria-labelledby="tab-products">
+    <div class="chips" id="chips"></div>
+    <div class="split">
+      <div>
+        <div class="card">
+          <h2>By category</h2>
+          <div class="sub">Click a category to filter the products below</div>
+          <div id="cat-chart-products"></div>
+        </div>
+        <div class="card">
+          <div class="controls">
+            <div class="search">
+              <input id="q" type="search" placeholder="Search products…" autocomplete="off" role="combobox"
+                aria-expanded="false" aria-controls="suggest" aria-label="Search products">
+              <ul class="suggest" id="suggest" role="listbox" hidden></ul>
+            </div>
+            <div class="seg" role="group" aria-label="How many products">
+              <button data-n="10">Top 10</button><button data-n="20">20</button><button data-n="50">50</button>
+            </div>
+            <label class="toggle"><input type="checkbox" id="hide-fees"> Hide fees</label>
+          </div>
+          <h2 id="prod-title"></h2>
+          <div class="sub" id="prod-sub"></div>
+          <div id="prod-chart"></div>
+        </div>
+      </div>
+      <aside class="card detail" id="detail" aria-live="polite"></aside>
+    </div>
+    <div class="card">
+      <div class="controls" style="justify-content:space-between">
+        <h2 style="margin:0">All products by category and class</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tbl-cat" aria-label="Filter table by category"></select><select id="tbl-class" aria-label="Filter table by ABC class"><option value="all">All classes</option><option value="A">Class A</option><option value="B">Class B</option><option value="C">Class C</option></select></div>
+      </div>
+      <div class="table-wrap"><table id="tbl"></table></div>
+      <button class="more" id="tbl-more"></button>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-forecast" role="tabpanel" aria-labelledby="tab-forecast">
+    <div class="kpis" id="fc-kpis"></div>
+    <div class="card">
+      <h2 id="fc-title"></h2>
+      <div class="sub" id="fc-sub"></div>
+      <div class="legend">
+        <span><i style="background:var(--d-bar)"></i>Actual daily net sales</span>
+        <span><i style="background:var(--d-accent)"></i>30-day moving average</span>
+        <span><i style="background:var(--d-orange)"></i>Trend fit</span>
+      </div>
+      <div id="fc-chart"></div>
+      <p class="insight" id="fc-link"></p>
+    </div>
+  </section>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const D = __DATA__;
+const UNIT = __UNIT__;
+</script>
+<script>
+__JS__</script>
+</body>
+</html>

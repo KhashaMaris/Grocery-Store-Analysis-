@@ -1,0 +1,66 @@
+{
+  "_about": "Expected results checked by BOTH test suites (tests/web and tests/python), so the browser and Python cleaners cannot drift apart.",
+  "product_type": [
+    ["Spinach bunch 250 g", "Fresh & prepared food"],
+    ["Hot dog buns 6 pack", "Snacks, sweets & bakery"],
+    ["Watermelon slice", "Fresh & prepared food"],
+    ["Mineral water 600 ml", "Beverages"],
+    ["Sweet potato 1 kg", "Fresh & prepared food"],
+    ["Sweets assorted", "Snacks, sweets & bakery"],
+    ["Teak oil", "Packaged food & staples"],
+    ["Green tea 25 bags", "Beverages"],
+    ["Chocolate bar milk", "Snacks, sweets & bakery"],
+    ["Toothpaste mint", "Personal care & hygiene"],
+    ["Body moisturiser", "Personal care & hygiene"],
+    ["Free-range eggs 10 pack", "Fresh & prepared food"],
+    ["Egg noodles", "Packaged food & staples"],
+    ["Rice cracker", "Snacks, sweets & bakery"],
+    ["Cherry tomatoes", "Fresh & prepared food"],
+    ["Butter cookies", "Snacks, sweets & bakery"],
+    ["Bird feed 2 kg", "Packaged food & staples"],
+    ["Delivery charge", "Services & fees"],
+    ["Gift card top-up", "Services & fees"],
+    ["COLA ZERO 330ML", "Beverages"],
+    ["Chocolate drink", "Beverages"]
+  ],
+  "fee": [
+    ["Delivery charge", true],
+    ["Late delivery fees", true],
+    ["Bird feed 2 kg", false],
+    ["Baby feeding bottle", false],
+    ["Coffee beans", false],
+    ["Gift card top-up", true]
+  ],
+  "total_row": [
+    ["Total", true],
+    ["Grand Total", true],
+    ["  subtotal: ", true],
+    ["TOTALS", true],
+    ["Sum", true],
+    ["Total Wash detergent", false],
+    ["Summer salad", false],
+    ["Totally nuts", false],
+    ["", false]
+  ],
+  "abc": [
+    [[50, 30, 10, 5, 3, 1, 1], ["A", "A", "B", "B", "C", "C", "C"]],
+    [[70, 10, 10, 10], ["A", "A", "A", "A"]],
+    [[100], ["A"]]
+  ],
+  "number": [
+    ["12.50", 12.5],
+    ["1,234.50", 1234.5],
+    ["1.234,50", 1234.5],
+    ["1,234", 1234],
+    ["12,5", 12.5],
+    ["1.234.567", 1234567],
+    ["(12.00)", -12],
+    ["-3.5", -3.5],
+    ["USD 1,200", 1200],
+    ["€ 7,99", 7.99],
+    ["15%", 15],
+    ["", null],
+    ["n/a", null],
+    ["-", null]
+  ]
+}

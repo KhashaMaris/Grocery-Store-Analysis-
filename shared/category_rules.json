@@ -1,0 +1,21 @@
+{
+  "_about": [
+    "Product type rules shared by the browser dashboard (web/) and the Python pipeline (python/).",
+    "Matching: case-insensitive. A keyword matches a whole word or phrase, and also its plural ending in s or es,",
+    "so 'bun' matches 'buns' but not 'bunch'. End a keyword with * to match any word that starts with it ('tooth*' matches 'toothpaste').",
+    "If keywords from several types match, the longest keyword wins ('sweet potato' beats 'sweet'); on a tie the type listed first wins.",
+    "Products that match nothing get 'default'. Products of 'fee_type', or whose name matches one of its keywords, are treated as fee or service lines.",
+    "'total_labels' are cell values that mark a summary row (only an exact match, so a product called 'Total Wash' is kept)."
+  ],
+  "default": "Packaged food & staples",
+  "fee_type": "Services & fees",
+  "total_labels": ["total", "totals", "grand total", "subtotal", "sub total", "sum", "totaal"],
+  "rules": [
+    ["Services & fees", ["delivery charge", "delivery fee", "service charge", "shipping", "top-up", "gift card", "fee"]],
+    ["Personal care & hygiene", ["soap", "deodorant", "lotion", "shampoo", "cologne", "perfume", "razor", "tooth*", "hair", "mask", "serum", "moistur*", "balm", "conditioner", "body wash", "tissue", "detergent"]],
+    ["Beverages", ["juice", "tea", "coffee", "drink", "soda", "cola", "water", "milk", "malt", "syrup", "cocoa", "herbal", "energy drink", "chocolate drink"]],
+    ["Snacks, sweets & bakery", ["pastry", "pastries", "cake", "wafer", "muffin", "donut", "bun", "bakery", "bread", "chips", "crisps", "biscuit", "cookie", "candy", "candies", "chocolate", "ice cream", "gelato", "popcorn", "snack", "sweet", "cracker"]],
+    ["Fresh & prepared food", ["fruit", "fruit salad", "vegetable", "banana", "mango", "avocado", "tomato", "carrot", "spinach", "watermelon", "melon", "sweet potato", "meat", "chicken", "beef", "lamb", "fish", "salmon", "seafood", "shrimp", "egg", "tofu", "tempeh", "fresh", "meal", "soup", "salad"]],
+    ["Packaged food & staples", ["egg noodles", "rice", "flour", "sugar", "pasta", "spaghetti", "lentils", "oats", "cereal", "corn flakes", "peanut butter", "jam", "sauce"]]
+  ]
+}

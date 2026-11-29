@@ -1,89 +1,119 @@
 # Grocery Store Analysis
 
-A sales dashboard you open in a browser. Pick a sales export (CSV or Excel) and the page cleans it and draws the charts. Everything happens in your browser, so the sales data never leaves your computer.
+Two sales dashboards that run entirely on your own computer:
 
-The repository holds two dashboards:
+| | What it is | Open |
+|---|---|---|
+| **Import dashboard** | Pick a sales export (CSV or Excel). The page cleans it in your browser and charts it, with a guide for each chart. Nothing is uploaded. | [`dist/sales-import-dashboard.html`](dist/sales-import-dashboard.html) |
+| **Analysis dashboard** | The full analysis: Overview, Insights, Products and Forecast tabs, statistical tests, written takeaways and a 90-day forecast. This demo is built from **invented replica data**, not a real shop. | [`demo/dashboard.html`](demo/dashboard.html) |
 
-| | What it is |
-|---|---|
-| [`import-dashboard/`](import-dashboard/index.html) | Load your own file. It cleans the data and draws charts, with a guide for each one. |
-| [`demo-dashboard/`](demo-dashboard/index.html) | The full analysis dashboard: Overview, Insights, Products and Forecast tabs, statistical tests, written takeaways and a 90-day forecast. It is built from **invented replica data**, not a real shop. |
+Both are single HTML files that open offline with a double-click.
 
-## Demo dashboard
+## Project layout
 
-[`demo-dashboard/index.html`](demo-dashboard/index.html) shows the first, full version of the analysis. The real store's data stays private, so it runs on replica data instead.
-
-[`make_replica_data.py`](demo-dashboard/make_replica_data.py) generates [`replica-sales.csv`](demo-dashboard/replica-sales.csv) from a fixed random seed. It has the same columns as a Shopify "Sales by product" export, but every product, price and amount is invented:
-
-- 158 products over 104 days in 2025, priced in USD
-- a long tail of slow sellers and busier weekends
-- a few bulk-order days, with discounts and occasional returns
-- delivery and gift-card fee lines
-
-Its written insights, such as "Underlying sales grow about 5% a month", describe the invented data, not a real store.
-
-### Rebuild it, or build one for your own data
-
-[`pipeline/`](pipeline) holds the Python scripts that make this dashboard. You need [uv](https://docs.astral.sh/uv/), or Python with `pandas` and `openpyxl` installed.
-
-```bash
-uv run --with pandas --with numpy python demo-dashboard/make_replica_data.py
-uv run --with pandas --with openpyxl python pipeline/prepare_data.py demo-dashboard/replica-sales.csv --out cleaned.csv
-uv run --with pandas python pipeline/build_dashboard.py --data cleaned.csv --out demo-dashboard/index.html \
-    --title "Demo Sales Dashboard" --currency "USD" --fees "delivery charge,top-up"
+```
+shared/          rules and test cases used by BOTH the browser and Python code
+  category_rules.json   product types, fee lines and total-row labels
+  test-cases.json       expected results, checked by both test suites
+web/             import dashboard source (built into dist/)
+  index.html            page markup
+  styles/               tokens.css (light/dark colours), layout.css, charts.css, guides.css
+  src/
+    io/                 reading CSV and Excel files
+    cleaning/           columns, numbers, dates, product types, the cleaning pass, CSV export
+    analysis/           statistics, ABC classes, the per-file analysis
+    charts/             SVG bar, trend, histogram and box-plot charts, tooltip
+    ui/                 dashboard, product table, Columns panel, cleaning report, guides, theme
+    content/guides.js   the "How to use this" text
+    main.js             wiring and page state
+dist/            the built single-file import dashboard (generated, do not edit)
+python/sales_insights/  Python package that builds the analysis dashboard
+  prepare.py            clean an export into cleaned.csv + cleaning_report.md
+  build.py              build the dashboard page from cleaned.csv
+  rules.py, numbers.py  the shared rules and number parsing
+  forecast.py           forecast backtest
+  insights/             statistical insight cards and ABC classes
+  templates/            the dashboard's HTML, CSS and JavaScript
+  cli.py                python -m sales_insights {prepare,build}
+demo/            invented replica data, its generator, and the demo dashboard built from it
+tests/           web/ (Node test runner) and python/ (pytest)
+docs/            statistics.md: how each test and estimate works
+scripts/         build-web.mjs: bundles web/ into dist/
 ```
 
-- **Your own export:** use it in place of `replica-sales.csv`. `prepare_data.py` writes `cleaning_report.md`, which lists everything it changed.
-- **Product types:** they come from [`category_rules.json`](pipeline/category_rules.json), a set of general English grocery keywords. Copy it, add the words your own product names use, and pass the copy with `--rules`.
-- **The statistics:** [`pipeline/statistics.md`](pipeline/statistics.md) explains each test.
-- **Keep your data out of Git:** don't commit `cleaned.csv` or a dashboard built from real data. `.gitignore` already ignores them unless you save them in a whitelisted folder.
+## Import dashboard
 
-## Use the import dashboard
+Open `dist/sales-import-dashboard.html` in Chrome, Edge, Firefox or Safari. Then either click **Choose file…** and pick your export (or drop it on the page), or click **Try with made-up data**.
 
-Open [`import-dashboard/index.html`](import-dashboard/index.html) in Chrome, Edge, Firefox or Safari. Then either:
+CSV files work offline. The first time you open an Excel file, the page downloads the Excel reader ([SheetJS](https://sheetjs.com/), from cdnjs). Only the library is fetched; your file is not sent anywhere.
 
-- click **Choose file…** and pick your export (or drop the file on the page), or
-- click **Try with made-up data** to see it with random numbers.
+**What it does to your file**
 
-CSV files work offline. The first time you open an Excel file, the page downloads the Excel reader ([SheetJS](https://sheetjs.com/), from cdnjs). Only the library is fetched. Your file is not sent anywhere.
-
-## What it does to your file
-
-1. **Finds the header row.** Title lines above the header are skipped.
-2. **Matches the columns** for date, product, net sales, items sold and (optionally) product type, gross sales, discounts and returns. You can correct a wrong match under *Columns*, and the page remembers your choice for files with the same headers.
+1. **Finds the header row**, skipping title lines above it.
+2. **Matches the columns** for date, product, net sales, items sold and (optionally) product type, gross sales, discounts and returns. You can correct a match under *Columns*; the page remembers it for files with the same headers.
 3. **Cleans the rows.** It:
-   - drops empty rows and total/subtotal rows, plus rows with no readable date or amount
+   - drops empty rows, rows with no readable date or amount, and summary rows. A summary row is one whose cell is exactly a label like "Total" or "Grand total", so a product named "Total Wash" is kept.
    - reads amounts written with currency signs, thousands separators or brackets
-   - reads dates as year-month-day, day/month/year or month/day/year (detected from the column, or set by hand)
-4. **Sorts products into types.** If the file has no product-type column, the type is guessed from general English keywords in the product name. You can add your own keywords, in any language, under *Columns*; they are saved only in your browser.
-5. **Marks fee and service lines** such as delivery charges. You can add your own keywords; they are saved only in your browser.
+   - reads dates as year-month-day, day/month/year or month/day/year, detected from the column or set by hand
+4. **Sorts products into types** with the keyword rules in `shared/category_rules.json`. Keywords match whole words (and plurals), so "bun" does not catch "bunch". You can add your own keywords, in any language, under *Columns*; they are saved only in your browser.
+5. **Marks fee and service lines**, such as delivery charges. You can add your own words; they are saved only in your browser.
 6. **Puts products into ABC classes**: A brings in the first 80% of revenue, B the next 15%, C the last 5%. Fee lines are left out, and products with equal sales share a class.
 
-**Download cleaned CSV** saves the cleaned rows with their type, fee flag and ABC class added.
-
-## Charts and tables
-
-- headline numbers
-- net sales per day, with a 7-day average and the trend
-- net sales by product type
-- average net sales by weekday, with 95% intervals
+**Charts:**
+- daily net sales with a 7-day average and trend
+- sales by type
+- weekday averages with 95% intervals
 - top 15 products
 - ABC classes
-- histogram of daily net sales
-- box plots of daily net sales by type
+- a histogram of daily sales
+- box plots by type
 - descriptive statistics
-- a searchable, sortable product table
+- a searchable product table
 
-Every analysis has a **How to use this** guide, which you can open one at a time or all at once with **Open all guides**. Each guide has:
+Each chart has a **How to use this** guide with figures from your file and general retail strategies. The page writes no conclusions about your data. **Download cleaned CSV** saves the cleaned rows with type, fee flag and ABC class.
 
-- **From this file:** the key figures from your file, such as the busiest weekday or the share of sales from class A.
-- **How to read it**, **How to use it** and **Strategies to try:** general retail advice, the same for every file.
+**Develop it** (needs Node 20 or later):
 
-The page writes no conclusions about your data. Deciding what the figures mean for your store is up to you.
+```bash
+npm install
+npm run build     # web/ + shared/ -> dist/sales-import-dashboard.html
+npm run watch     # rebuild on every change
+npm test          # tests/web
+```
+
+## Analysis dashboard (Python)
+
+Needs [uv](https://docs.astral.sh/uv/), or Python 3.10+ with the dependencies from `pyproject.toml`.
+
+```bash
+uv run python demo/make_replica_data.py                       # invented data -> demo/replica-sales.csv
+uv run python -m sales_insights prepare demo/replica-sales.csv --out cleaned.csv
+uv run python -m sales_insights build --data cleaned.csv --out demo/dashboard.html --title "Demo Sales Dashboard" --currency USD
+uv run --extra dev pytest                                     # tests/python
+```
+
+- **Your own export:** use it in place of `replica-sales.csv`. `prepare` writes `cleaning_report.md`, which lists every change it made.
+- **Your own product types:** copy `shared/category_rules.json`, add the words your own product names use, and pass the copy with `--rules`. `build --fees "word,word"` adds extra fee words.
+- **The statistics:** [`docs/statistics.md`](docs/statistics.md) explains each test.
+
+**The replica data:** `demo/make_replica_data.py` generates it from a fixed random seed, with the same columns as a Shopify "Sales by product" export:
+- 158 invented products over 104 days in 2025, in USD
+- a long tail of slow sellers and busier weekends
+- a few bulk-order days, discounts and returns
+- delivery and gift-card fee lines
+
+The demo's written insights describe this invented data, not a real store.
+
+## One set of rules, checked twice
+
+The browser and the Python code each clean data. To keep them in step:
+- **Shared files:** both read the same `shared/category_rules.json`.
+- **Same expected results:** both test suites check `shared/test-cases.json`. It covers product types, fee lines, summary rows, number formats and ABC classes.
+- **CI:** runs both suites and fails if `dist/` is out of date with `web/`.
 
 ## Keeping data out of the repository
 
-`.gitignore` works as a whitelist: Git ignores everything except this README, `.gitignore` and `import-dashboard/`. Inside that folder, any `.csv`, `.xlsx`, `.json`, `.png` or `.zip` is ignored too, so a sales file saved there by mistake won't be committed. `import-dashboard/index.html` contains no sales data.
+`.gitignore` works as a whitelist: only the project folders and files listed in it can be committed. Inside them, any `.csv`, `.xlsx`, `.zip` or `.json` file is ignored, except the invented demo data and the shared rules. A sales file saved in the project by mistake won't be committed. Don't commit `cleaned.csv`, or a dashboard built from real data.
 
 ## License
 

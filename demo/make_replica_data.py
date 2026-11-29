@@ -5,7 +5,7 @@ from a real shop. The columns, the one-row-per-product-per-day layout, the long 
 sellers, busier weekends, a few bulk-order days, discounts and the odd return mimic what a
 real small grocery export looks like, so the dashboard has something realistic to show.
 
-    uv run --with pandas --with numpy python make_replica_data.py
+    uv run python demo/make_replica_data.py
 writes replica-sales.csv next to this script.
 """
 from pathlib import Path

@@ -3,7 +3,7 @@
 Output columns: Day, Product title, Net sales, Net items sold, Category
 (one row per product per day), plus cleaning_report.md describing every fix.
 
-    uv run --with pandas --with openpyxl python prepare_data.py "Sales export.xlsx" --out cleaned.csv
+    python -m sales_insights prepare "Sales export.xlsx" --out cleaned.csv
     # options: --sheet "Sheet1"  --map "Day=Order Date,Net sales=Amount"  --rules my_rules.json
     #          --dayfirst / --monthfirst  --keep-duplicates
 
@@ -12,19 +12,18 @@ What it does automatically
 * parses numbers written as "1.234,50", "(12.00)", "USD 1,200" or "15%", and dates in common formats
 * drops blank rows, total/subtotal rows and exact duplicate rows (reported, not silent)
 * computes net sales from price x quantity, or gross - discounts - returns, when there is no net column
-* uses the file's category column if it is mostly filled, otherwise keyword rules (category_rules.json)
+* uses the file's category column if it is mostly filled, otherwise the shared keyword rules
+  (shared/category_rules.json, the same rules the browser dashboard uses)
 * sums to one row per product per day, so every export ends up the same shape
 """
-import argparse
-import json
 import re
 import sys
 from pathlib import Path
 
 import pandas as pd
 
-HERE = Path(__file__).resolve().parent
-DEFAULT_RULES = HERE / 'category_rules.json'
+from .numbers import to_number
+from .rules import DEFAULT_RULES, Categoriser
 
 SYNONYMS = {
     'Day': ['day', 'date', 'order date', 'sale date', 'sales date', 'transaction date', 'invoice date', 'created at',
@@ -43,7 +42,6 @@ SYNONYMS = {
     'Price': ['price', 'unit price', 'lineitem price', 'selling price', 'prijs'],
 }
 REQUIRED = ['Day', 'Product title']
-TOTAL_ROW = re.compile(r'^\s*(grand\s+)?(sub\s*)?total\b|^\s*totaal\b', re.I)
 
 
 def norm(s):
@@ -98,19 +96,6 @@ def map_columns(columns, overrides):
     return found
 
 
-def to_number(series):
-    """'1.234,50' / '1,234.50' / '(12.00)' / 'USD 1,200' / '15%' -> float."""
-    s = series.astype(str).str.strip()
-    s = s.where(~s.str.lower().isin(['', 'nan', 'none', 'null', '-', '—']), None)
-    neg = s.str.match(r'^\(.*\)$', na=False)
-    s = s.str.replace(r'[^\d,.\-]', '', regex=True)
-    comma_dec = s.str.contains(r',\d{1,2}$', na=False) & ~s.str.contains(r'\.\d{1,2}$', na=False)
-    s = s.where(~comma_dec, s.str.replace('.', '', regex=False).str.replace(',', '.', regex=False))
-    s = s.where(comma_dec, s.str.replace(',', '', regex=False))
-    out = pd.to_numeric(s, errors='coerce')
-    return out.where(~neg, -out.abs())
-
-
 def to_date(series, dayfirst):
     if pd.api.types.is_datetime64_any_dtype(series):
         return pd.to_datetime(series).dt.normalize(), 'already dates'
@@ -125,45 +110,41 @@ def to_date(series, dayfirst):
     return best.dt.normalize(), how
 
 
-def categorise(titles, rules_path):
-    rules = json.loads(Path(rules_path).read_text(encoding='utf-8'))
-    # "word-start" (default): a keyword must begin a word, so "cola" does not match inside "chocolate";
-    # "substring": match anywhere (the older, looser behaviour)
-    loose = rules.get('match', 'word-start') == 'substring'
-    compiled = [(cat, [re.compile(('' if loose else r'(?<![a-z0-9])') + re.escape(w.lower())) for w in words])
-                for cat, words in rules['rules']]
-    def pick(t):
-        s = str(t).lower()
-        for cat, pats in compiled:
-            if any(pt.search(s) for pt in pats):
-                return cat
-        return rules.get('default', 'Other')
-    return titles.map(pick)
-
-
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('file')
+def add_arguments(ap):
+    ap.add_argument('file', help='sales export (.csv, .xlsx or .xls)')
     ap.add_argument('--out', default='cleaned.csv')
     ap.add_argument('--report', default=None, help='default: cleaning_report.md next to --out')
     ap.add_argument('--sheet', default=None)
-    ap.add_argument('--map', default='', help='force a mapping, e.g. "Day=Order Date,Net sales=Amount"')
-    ap.add_argument('--rules', default=str(DEFAULT_RULES), help='category keyword rules (JSON)')
+    ap.add_argument('--map', dest='mapping', default='', help='force a mapping, e.g. "Day=Order Date,Net sales=Amount"')
+    ap.add_argument('--rules', default=str(DEFAULT_RULES),
+                    help='product type rules (JSON, same format as shared/category_rules.json)')
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--dayfirst', action='store_const', const=True, dest='dayfirst')
     g.add_argument('--monthfirst', action='store_const', const=False, dest='dayfirst')
     ap.add_argument('--keep-duplicates', action='store_true')
-    args = ap.parse_args()
 
-    path = Path(args.file)
+
+def run(args):
+    _, log, out_path, report = prepare(args.file, args.out, args.report, args.sheet, args.mapping,
+                                       args.rules, args.dayfirst, args.keep_duplicates)
+    print('\n'.join(log))
+    print(f'Wrote {out_path} and {report}')
+
+
+def prepare(file, out_file='cleaned.csv', report=None, sheet=None, mapping='', rules=DEFAULT_RULES,
+            dayfirst=None, keep_duplicates=False):
+    """Clean one export. Writes the cleaned CSV and cleaning_report.md, and returns
+    (cleaned DataFrame, report lines, output path, report path)."""
+    categoriser = Categoriser.from_file(rules)
+    path = Path(file)
     log = []
-    raw, how = read_any(path, args.sheet)
+    raw, how = read_any(path, sheet)
     h = find_header(raw)
     df = raw.iloc[h + 1:].copy()
     df.columns = [str(c).strip() if pd.notna(c) else f'col{i}' for i, c in enumerate(raw.iloc[h])]
     log.append(f'Read {path.name} ({how}); header found on row {h + 1}; {len(df):,} data rows.')
 
-    overrides = dict(kv.split('=', 1) for kv in args.map.split(',') if '=' in kv)
+    overrides = dict(kv.split('=', 1) for kv in mapping.split(',') if '=' in kv)
     cols = map_columns(df.columns, {k.strip(): v.strip() for k, v in overrides.items()})
     missing = [c for c in REQUIRED if c not in cols]
     if missing:
@@ -194,12 +175,14 @@ def main():
         out['Net items sold'] = 1
         log.append('No quantity column: each row counted as 1 item.')
 
-    out['Day'], how_d = to_date(df[cols['Day']], args.dayfirst)
+    out['Day'], how_d = to_date(df[cols['Day']], dayfirst)
     log.append(f'Dates parsed ({how_d}).')
 
     n0 = len(out)
     bad_day = out['Day'].isna()
-    totals = out['Product title'].fillna('').str.match(TOTAL_ROW)
+    # summary rows: the product cell (or, when it is empty, the date cell) is exactly a total label
+    totals = (out['Product title'].map(categoriser.is_total_label)
+              | (out['Product title'].isna() & df[cols['Day']].map(categoriser.is_total_label))).astype(bool)
     bad_num = out['Net sales'].isna()
     no_name = out['Product title'].isna() & ~bad_day & ~bad_num
     if no_name.sum():  # real sales without a name: keep the money, label the product
@@ -207,7 +190,8 @@ def main():
                    f'({out.loc[no_name, "Net sales"].sum():,.2f} in sales).')
         out.loc[no_name, 'Product title'] = 'Unknown product'
     drop = bad_day | totals | bad_num | out['Product title'].isna()
-    for label, m in [('no readable date', bad_day), ('total/subtotal rows', totals & ~bad_day),
+    # each dropped row is counted once: summary rows first, as they usually have no date either
+    for label, m in [('total/subtotal rows', totals), ('no readable date', bad_day & ~totals),
                      ('no readable amount', bad_num & ~bad_day & ~totals)]:
         if m.sum():
             log.append(f'Dropped {int(m.sum()):,} {label}.' if label.startswith('total') else f'Dropped {int(m.sum()):,} rows with {label}.')
@@ -223,10 +207,10 @@ def main():
         out['Category'] = cat.fillna('Uncategorised')
         log.append(f'Category taken from "{cols["Category"]}" ({cat.isna().sum():,} blanks set to Uncategorised).')
     else:
-        out['Category'] = categorise(out['Product title'], args.rules)
-        log.append(f'Category column missing or mostly empty: assigned with keyword rules ({Path(args.rules).name}).')
+        out['Category'] = out['Product title'].map(categoriser.type_of)
+        log.append(f'Category column missing or mostly empty: assigned with keyword rules ({Path(rules).name}).')
 
-    if not args.keep_duplicates:
+    if not keep_duplicates:
         dup = out.duplicated()
         if dup.sum():
             log.append(f'Dropped {int(dup.sum()):,} exact duplicate rows (use --keep-duplicates if they are genuine repeat sales).')
@@ -251,15 +235,8 @@ def main():
     if neg:
         log.append(f'Note: {neg:,} product-days have negative net sales (returns larger than sales); kept as they are.')
 
-    out_path = Path(args.out)
+    out_path = Path(out_file)
     clean.to_csv(out_path, index=False, encoding='utf-8')
-    report = Path(args.report) if args.report else out_path.with_name('cleaning_report.md')
-    report.write_text('# Cleaning report\n\n' + '\n'.join(f'- {line}' for line in log) + '\n', encoding='utf-8')
-    if hasattr(sys.stdout, 'reconfigure'):
-        sys.stdout.reconfigure(encoding='utf-8')
-    print('\n'.join(log))
-    print(f'Wrote {out_path} and {report}')
-
-
-if __name__ == '__main__':
-    main()
+    report_path = Path(report) if report else out_path.with_name('cleaning_report.md')
+    report_path.write_text('# Cleaning report\n\n' + '\n'.join(f'- {line}' for line in log) + '\n', encoding='utf-8')
+    return clean, log, out_path, report_path

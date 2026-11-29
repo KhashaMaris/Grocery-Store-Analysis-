@@ -1,0 +1,20 @@
+{
+  "name": "grocery-store-analysis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser dashboard that cleans and charts a sales export locally, plus a Python pipeline for the full analysis dashboard.",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-web.mjs",
+    "check": "node scripts/build-web.mjs --check",
+    "watch": "node scripts/build-web.mjs --watch",
+    "test": "node --test \"tests/web/**/*.test.js\""
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

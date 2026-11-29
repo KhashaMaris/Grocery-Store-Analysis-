@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales Import Dashboard</title>
+<!--
+  Sales Import Dashboard: source page.
+  Pick a sales export (CSV or Excel); it is read, cleaned and charted inside the browser tab.
+  Nothing is uploaded and the page holds no sales data.
+  `npm run build` inlines the styles and bundles the scripts into dist/sales-import-dashboard.html,
+  a single file that opens with a double-click. This source page needs a local web server instead,
+  because browsers do not load JavaScript modules from a file:// page.
+-->
+<!-- build:css -->
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/layout.css">
+<link rel="stylesheet" href="styles/charts.css">
+<link rel="stylesheet" href="styles/guides.css">
+<!-- /build:css -->
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Sales Import Dashboard</h1>
+      <p>Open a sales export to clean it and chart it. Everything stays on this device.</p>
+    </div>
+    <button class="btn" id="theme" type="button" aria-label="Switch light or dark mode">Dark mode</button>
+  </header>
+
+  <section class="drop" id="drop">
+    <h2>Choose a sales file</h2>
+    <p>CSV, TSV or Excel (.xlsx, .xls). One row per product per day works best, like a Shopify or POS export.</p>
+    <div class="row">
+      <label class="btn primary" for="file">Choose file…</label>
+      <input id="file" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv" class="hidden">
+      <button class="btn" id="sample" type="button">Try with made-up data</button>
+    </div>
+    <div class="privacy">Or drop a file here. The file is read inside this browser tab and never uploaded.</div>
+    <div class="err hidden" id="err" role="alert"></div>
+  </section>
+
+  <div id="app" class="hidden">
+    <div class="filebar">
+      <div><span class="name" id="fname"></span> <span class="tag" id="fmeta"></span></div>
+      <div class="actions">
+        <button class="btn" id="guides" type="button" aria-pressed="false">Open all guides</button>
+        <button class="btn" id="download" type="button">Download cleaned CSV</button>
+        <button class="btn" id="reset" type="button">Open another file</button>
+      </div>
+    </div>
+
+    <details class="card panel" id="map-panel">
+      <summary>Columns <span class="tag" id="map-state"></span></summary>
+      <div class="map-grid" id="map"></div>
+    </details>
+
+    <details class="card panel" id="clean-panel">
+      <summary>What was cleaned</summary>
+      <ul class="clean-list" id="clean"></ul>
+    </details>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="grid">
+      <section class="card wide" data-guide="trend"><h3>Net sales per day</h3><p class="desc" id="d-trend"></p><div id="c-trend"></div></section>
+      <section class="card" data-guide="type"><h3>Net sales by product type</h3><p class="desc">Whole period. Fee and service lines are shown as their own type.</p><div id="c-type"></div></section>
+      <section class="card" data-guide="week"><h3>Average net sales by weekday</h3><p class="desc">Lines show the 95% interval for each weekday's average.</p><div id="c-week"></div></section>
+      <section class="card" data-guide="top"><h3>Top 15 products by net sales</h3><p class="desc">Bar shade shows the product's ABC class.</p><div id="c-top"></div></section>
+      <section class="card" data-guide="abc"><h3>ABC classes</h3><p class="desc">A = products bringing in the first 80% of revenue, B = the next 15%, C = the last 5%. Fee lines are left out; products with equal sales share a class.</p><div id="c-abc"></div></section>
+      <section class="card" data-guide="hist"><h3>How daily net sales are spread</h3><p class="desc" id="d-hist"></p><div id="c-hist"></div></section>
+      <section class="card" data-guide="box"><h3>Daily net sales by product type</h3><p class="desc">Box = middle half of days, line = median, whiskers = 1.5 × box length, dots = days outside.</p><div id="c-box"></div></section>
+      <section class="card wide" data-guide="desc"><h3>Descriptive statistics</h3><p class="desc">Per day, across every day in the date range (days with no sales count as 0).</p><div class="scroll" id="t-desc"></div></section>
+      <section class="card wide" data-guide="prod"><h3>Products</h3><p class="desc" id="d-prod"></p>
+        <div class="tbl-tools">
+          <input id="q" type="search" placeholder="Search products" aria-label="Search products">
+          <select id="f-type" aria-label="Filter by product type"></select>
+          <select id="f-class" aria-label="Filter by ABC class">
+            <option value="all">All classes</option><option value="A">Class A</option><option value="B">Class B</option><option value="C">Class C</option><option value="fee">Fee / service</option>
+          </select>
+        </div>
+        <div class="scroll" id="t-prod"></div>
+        <button class="btn more hidden" id="more" type="button">Show all</button>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="tip hidden" id="tip" role="tooltip"></div>
+<!-- build:js -->
+<script type="module" src="src/main.js"></script>
+<!-- /build:js -->
+</body>
+</html>
