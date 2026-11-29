@@ -65,7 +65,7 @@ def test_writes_report(cleaned):
 def test_dashboard_page(cleaned, tmp_path):
     _, _, out, _ = cleaned
     payload = build_payload(out)
-    fees = {p['f'] for p in payload['products'] if p['fee']}
+    fees = {p.get('f', p['n']) for p in payload['products'] if p['fee']}
     assert fees == {'Delivery charge'}
     assert payload['forecast'] is None  # under 45 days
 
@@ -84,3 +84,38 @@ def test_replica_demo_builds(tmp_path):
     payload = build_payload(out)
     assert payload['forecast'] is not None
     assert len(payload['insights']['cards']) >= 10
+
+
+def test_title_and_currency_cannot_break_out_of_the_page(cleaned):
+    _, _, out, _ = cleaned
+    page = render_page(build_payload(out), '<script>alert(1)</script>', '</script><script>alert(1)')
+    assert '&lt;script&gt;alert(1)&lt;/script&gt;' in page        # title is shown as text
+    assert '</script><script>alert(1)' not in page                  # currency cannot close the script tag
+    assert r'"<\/script><script>alert(1)"' in page
+
+
+DUPLICATES = 'Day,Product title,Net sales\n2025-01-01,Tea,5\n2025-01-01,Tea,5\n'
+
+
+def test_duplicate_rows_are_kept_like_the_browser(tmp_path):
+    """tests/web/cleaning.test.js checks the same file gives the same total in the browser."""
+    src = tmp_path / 'dup.csv'
+    src.write_text(DUPLICATES, encoding='utf-8')
+    df, log, _, _ = prepare(src, tmp_path / 'c.csv')
+    assert df['Net sales'].sum() == pytest.approx(10)
+    assert any('exact copies' in line for line in log)
+    df, _, _, _ = prepare(src, tmp_path / 'c.csv', drop_duplicates=True)
+    assert df['Net sales'].sum() == pytest.approx(5)
+
+
+def test_unreadable_export_raises_a_clear_error(tmp_path):
+    from sales_insights.prepare import PrepareError
+    src = tmp_path / 'no-amount.csv'
+    src.write_text('Day,Product title,Colour\n2025-01-01,Tea,green\n', encoding='utf-8')
+    with pytest.raises(PrepareError, match='sales amount'):
+        prepare(src, tmp_path / 'c.csv')
+
+
+def test_built_in_rules_load():
+    from sales_insights.rules import Categoriser
+    assert Categoriser.from_file().default_type == 'Packaged food & staples'

@@ -18,7 +18,7 @@ import pandas as pd
 from .forecast import KEYS as FORECAST_KEYS
 from .forecast import compute_forecast
 from .insights import build_insights
-from .rules import DEFAULT_RULES, Categoriser
+from .rules import Categoriser
 
 TEMPLATES = Path(__file__).resolve().parent / 'templates'
 
@@ -37,8 +37,7 @@ def display_name(title) -> str:
     return t or str(title).strip()
 
 
-def build_payload(data_path: Path, forecast_path: Path | None = None, journal_path: Path | None = None,
-                  extra_fee_words=(), rules=DEFAULT_RULES) -> dict:
+def build_payload(data_path: Path, forecast_path: Path | None = None, extra_fee_words=(), rules=None) -> dict:
     """Everything the page needs, as one JSON-ready dict."""
     df = pd.read_csv(data_path)
     df['Product title'] = df['Product title'].fillna('Unknown').astype(str)
@@ -64,7 +63,7 @@ def build_payload(data_path: Path, forecast_path: Path | None = None, journal_pa
     abc = insights.pop('abc')
 
     products = [{
-        'n': display_name(t), 'f': t, 'c': cat_index[r['category']],
+        'n': display_name(t), **({'f': t} if display_name(t) != t else {}), 'c': cat_index[r['category']],
         'v': round(float(r['net']), 2), 'u': int(r['items']),
         'fee': t in fee_titles, 'a': abc.get(t), 'd': series.get(t, []),
     } for t, r in prods.iterrows()]
@@ -87,7 +86,6 @@ def build_payload(data_path: Path, forecast_path: Path | None = None, journal_pa
         'products': products,
         'forecast': forecast,
         'insights': insights,
-        'journal': Path(journal_path).name if journal_path and Path(journal_path).exists() else None,
         'source': Path(data_path).name,
     }
 
@@ -97,29 +95,32 @@ def render_page(payload: dict, title: str, currency: str) -> str:
     read = lambda name: (TEMPLATES / name).read_text(encoding='utf-8')
     css = read('dashboard.css').replace('/* @insert insights.css */', read('insights.css'))
     js = read('dashboard.js').replace('/* @insert insights.js */', read('insights.js'))
-    blob = json.dumps(payload, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     return (read('dashboard.html')
             .replace('__CSS__', css)
             .replace('__JS__', js)
             .replace('__TITLE__', html_escape(title))
-            .replace('__UNIT__', json.dumps(currency))
-            .replace('__DATA__', blob))
+            .replace('__UNIT__', script_json(currency))
+            .replace('__DATA__', script_json(payload)))
+
+
+def script_json(value) -> str:
+    """JSON that is safe inside a <script> tag: '</' is written as '<\\/', so no value can close the tag early."""
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 
 
 def add_arguments(ap):
     ap.add_argument('--data', default='cleaned.csv', help='cleaned CSV (Day, Product title, Net sales, Net items sold, Category)')
     ap.add_argument('--out', default='dashboard.html', help='HTML file to write')
     ap.add_argument('--forecast', default=None, help='optional precomputed backtest JSON; computed when missing')
-    ap.add_argument('--journal', default=None, help='optional tutorial page to link to from the header')
     ap.add_argument('--title', default='Sales Dashboard')
     ap.add_argument('--currency', default='currency', help='unit label shown on charts, e.g. "USD" or "EUR (assumed)"')
     ap.add_argument('--fees', default='', help='extra comma-separated words that mark fee/service lines, on top of the rules file')
-    ap.add_argument('--rules', default=str(DEFAULT_RULES), help='product type rules (JSON)')
+    ap.add_argument('--rules', default=None, help='product type rules (JSON, same format as shared/category_rules.json); built-in rules by default')
 
 
 def run(args):
     extra = [w.strip().lower() for w in args.fees.split(',') if w.strip()]
-    payload = build_payload(Path(args.data), args.forecast, args.journal, extra, args.rules)
+    payload = build_payload(Path(args.data), args.forecast, extra, args.rules)
     out = Path(args.out)
     out.write_text(render_page(payload, args.title, args.currency), encoding='utf-8')
     t = payload['total']

@@ -12,6 +12,7 @@ const dayISO = i => { const t = new Date(D.range[0] + 'T00:00:00Z'); t.setUTCDat
 const RANGE = `${dlabel(D.range[0])} – ${dlabel(D.range[1])} ${D.range[1].slice(0, 4)}`;
 
 const P = D.products, C = D.categories, TOTAL = D.total.net;
+P.forEach(p => { p.f ??= p.n; }); // the full title is only stored when it differs from the display name
 /* axis titles: y above the chart (left), x below it (right); added right after the chart's <svg> */
 function withAxes(html, y, x) {
   const u = t => (t || '').replace('{unit}', UNIT.replace(/\s*\(assumed\)/i, ''));   // '(USD)', not '(USD (assumed))'
@@ -39,7 +40,6 @@ document.addEventListener('mousemove', e => {
 });
 
 /* ---------- header + KPIs ---------- */
-if (D.journal) $('#tut-link').innerHTML = `New to pandas? <a class="link" href="${encodeURI(D.journal)}">Rebuild this dashboard yourself, step by step →</a>`;
 $('#meta').textContent = `${RANGE} · ${D.days} days · ${D.total.rows.toLocaleString('en-US')} rows · source: ${D.source} · amounts in ${UNIT}`;
 function kpi(k, v, s, tipText) {
   return `<div class="kpi"${tipText ? ` title="${esc(tipText)}"` : ''}><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s || '&nbsp;'}</div></div>`;
@@ -271,9 +271,6 @@ function forecast() {
     kpi('Trend-fit error', f0(F.trend_mae), 'mean absolute error / day') +
     kpi('Next 90 days · naive', f0(F.naive_90d_total), `${f0(F.last30_mean)} a day`) +
     kpi('Next 90 days · trend', f0(F.trend_90d_total), `${(d => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(0))((F.trend_90d_total / F.naive_90d_total - 1) * 100)}% vs naive`);
-  $('#fc-link').innerHTML = D.journal
-    ? `Learn to rebuild every number on this dashboard with pandas and matplotlib: <a class="link" href="${encodeURI(D.journal)}">open the step-by-step tutorial →</a>`
-    : '';
   const el = $('#fc-chart');
   const W = Math.max(280, el.clientWidth), H = W < 500 ? 220 : 280, L = 40, B = 24, T = 8;
   const all = F.actuals.concat(F.ma_preds, F.trend_preds);

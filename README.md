@@ -92,12 +92,13 @@ uv run python -m sales_insights build --data cleaned.csv --out demo/dashboard.ht
 uv run --extra dev pytest                                     # tests/python
 ```
 
-- **Your own export:** use it in place of `replica-sales.csv`. `prepare` writes `cleaning_report.md`, which lists every change it made.
+- **Your own export:** use it in place of `replica-sales.csv`. `prepare` writes `cleaning_report.md`, which lists every change it made. Rows that are exact copies of another row are kept, as in the browser dashboard; add `--drop-duplicates` to remove them.
+- **Install it as a command:** `pip install .` adds `sales-insights prepare|build`, with the shared rules included.
 - **Your own product types:** copy `shared/category_rules.json`, add the words your own product names use, and pass the copy with `--rules`. `build --fees "word,word"` adds extra fee words.
 - **The statistics:** [`docs/statistics.md`](docs/statistics.md) explains each test.
 
 **The replica data:** `demo/make_replica_data.py` generates it from a fixed random seed, with the same columns as a Shopify "Sales by product" export:
-- 158 invented products over 104 days in 2025, in USD
+- 80 invented products over 91 days in 2025, in USD
 - a long tail of slow sellers and busier weekends
 - a few bulk-order days, discounts and returns
 - delivery and gift-card fee lines

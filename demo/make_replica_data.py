@@ -40,13 +40,13 @@ CATALOGUE = {
              (2.0, 11.0), 0.05),
 }
 SIZES = ['small', 'medium', 'large', 'family pack', '250 g', '500 g', '1 kg', '330 ml', '1 L', '6 pack']
-START, DAYS = pd.Timestamp('2025-03-03'), 104
+START, DAYS = pd.Timestamp('2025-03-03'), 91
 WEEKDAY_LIFT = [0.95, 0.85, 0.9, 0.95, 1.15, 1.35, 1.0]   # Mon..Sun
 
 products = []
 for cat, (names, (lo, hi), growth) in CATALOGUE.items():
     for name in names:
-        for size in rng.choice(SIZES, size=rng.integers(1, 4), replace=False):
+        for size in rng.choice(SIZES, size=1):
             products.append(dict(title=f'{name} {size}', price=round(float(rng.uniform(lo, hi)), 2), growth=growth))
 rng.shuffle(products)
 # long tail: a few products sell a lot, most sell rarely (Pareto-like daily rates)

@@ -1,8 +1,15 @@
 import { parseDelimited } from './parse-csv.js';
 
 /* SheetJS reads Excel files. It is only fetched the first time someone opens an .xlsx/.xls,
-   so CSV files work fully offline. The file itself never leaves the browser. */
-const SHEETJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+   so CSV files work fully offline. The file itself never leaves the browser.
+   0.20.3 from SheetJS's own CDN (cdnjs stops at 0.18.5, which has known flaws with crafted files).
+   The integrity hash makes the browser refuse the script if the CDN ever serves anything else.
+   To update: change the version, then put the new file's hash here:
+     curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A */
+const SHEETJS = {
+  url: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+  integrity: 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT',
+};
 let sheetJs = null;
 
 function loadSheetJs() {
@@ -10,7 +17,10 @@ function loadSheetJs() {
   if (sheetJs) return sheetJs;
   sheetJs = new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = SHEETJS_URL;
+    s.src = SHEETJS.url;
+    s.integrity = SHEETJS.integrity;
+    s.crossOrigin = 'anonymous';
+    s.referrerPolicy = 'no-referrer';
     s.onload = () => resolve(window.XLSX);
     s.onerror = () => {
       sheetJs = null;

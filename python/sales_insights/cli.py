@@ -7,6 +7,7 @@ import argparse
 import sys
 
 from . import build, prepare
+from .prepare import PrepareError
 
 
 def main(argv=None):
@@ -22,7 +23,11 @@ def main(argv=None):
         module.add_arguments(p)
         p.set_defaults(run=module.run)
     args = ap.parse_args(argv)
-    args.run(args)
+    try:
+        args.run(args)
+    except (PrepareError, FileNotFoundError) as e:
+        print(f'error: {e}', file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == '__main__':

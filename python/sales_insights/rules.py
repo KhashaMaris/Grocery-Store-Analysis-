@@ -6,10 +6,20 @@ and both are checked against shared/test-cases.json. See the "_about" note in th
 import json
 import re
 from dataclasses import dataclass
+from importlib.resources import files
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_RULES = REPO_ROOT / 'shared' / 'category_rules.json'
+
+def _built_in_rules():
+    """shared/category_rules.json. An installed package carries it as sales_insights.shared
+    (see pyproject.toml); when running from the repository it is read from shared/ directly."""
+    try:
+        return files('sales_insights.shared') / 'category_rules.json'
+    except ModuleNotFoundError:
+        return Path(__file__).resolve().parents[2] / 'shared' / 'category_rules.json'
+
+
+BUILT_IN_RULES = _built_in_rules()
 
 # letters and digits only (Python's \w also counts "_")
 _NOT_WORD_BEFORE = r'(?<![^\W_])'
@@ -49,8 +59,10 @@ class Categoriser:
     _fee_rule: list
 
     @classmethod
-    def from_file(cls, path=DEFAULT_RULES) -> 'Categoriser':
-        data = json.loads(Path(path).read_text(encoding='utf-8'))
+    def from_file(cls, path=None) -> 'Categoriser':
+        """The built-in rules, or a rules file of the same format."""
+        source = BUILT_IN_RULES if path is None else Path(path)
+        data = json.loads(source.read_text(encoding='utf-8'))
         compiled = _compile(data['rules'])
         return cls(
             default_type=data['default'],

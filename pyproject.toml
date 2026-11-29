@@ -21,12 +21,18 @@ sales-insights = "sales_insights.cli:main"
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools.packages.find]
-where = ["python"]
+[tool.setuptools]
+# shared/ (the rules and test cases the browser code also uses) is installed as sales_insights.shared,
+# so there is one copy of the rules and an installed package still finds them
+packages = ["sales_insights", "sales_insights.insights", "sales_insights.insights.cards", "sales_insights.shared"]
+
+[tool.setuptools.package-dir]
+"" = "python"
+"sales_insights.shared" = "shared"
 
 [tool.setuptools.package-data]
 sales_insights = ["templates/*"]
+"sales_insights.shared" = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]
-pythonpath = ["python"]
