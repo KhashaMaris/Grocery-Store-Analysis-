@@ -109,3 +109,33 @@ test('descriptive statistics', () => {
 test('CSV parser handles quotes, semicolons and line breaks in cells', () => {
   assert.deepEqual(parseDelimited('a;b\n"x;y";"line\nbreak"\r\n"say ""hi""";2'), [['a', 'b'], ['x;y', 'line\nbreak'], ['say "hi"', '2']]);
 });
+
+test('a currency label from the file cannot carry HTML', async () => {
+  const { safeUnit } = await import('../../web/src/lib/format.js');
+  const payload = '<img/src="x"/onerror=document[`title`]=`PWNED`>5';
+  const text = `Day,Product,Net sales\n2025-01-01,Tea,"${payload.replace(/"/g, '""')}"\n`;
+  const raw = { ...splitHeader(parseDelimited(text)), excel: false };
+  const { unit } = cleanRows(raw, guessMapping(raw.header), { order: 'auto', unit: null, feeWords: [] }, createCategoriser(RULES));
+  assert.match(unit, /^[\p{L}\p{Sc}]{0,6}$/u);
+  assert.equal(safeUnit('<script>'), 'script');
+  assert.equal(safeUnit('US$ 1,200'), 'US$');
+  assert.equal(safeUnit('€'), '€');
+});
+
+test('the cleaned CSV cannot carry spreadsheet formulas', async () => {
+  const { formulaSafe } = await import('../../web/src/cleaning/export.js');
+  assert.equal(formulaSafe('=HYPERLINK("http://x")'), '\'=HYPERLINK("http://x")');
+  assert.equal(formulaSafe('@SUM(A1)'), '\'@SUM(A1)');
+  assert.equal(formulaSafe('Tea 200 ml'), 'Tea 200 ml');
+  const text = 'Day,Product,Net sales\n2025-01-01,"=1+1",-3\n';
+  const raw = { ...splitHeader(parseDelimited(text)), excel: false };
+  const { rows } = cleanRows(raw, guessMapping(raw.header), { order: 'auto', unit: null, feeWords: [] }, createCategoriser(RULES));
+  const csv = cleanedCsv(rows, analyse(rows, RULES.fee_type).prods);
+  assert.ok(csv.includes('\'=1+1') && csv.includes(',-3.00'));
+});
+
+test('duplicate rows are kept and reported, like the Python cleaner', () => {
+  const { rows, report } = cleanExport('Day,Product title,Net sales\n2025-01-01,Tea,5\n2025-01-01,Tea,5\n');
+  assert.equal(rows.reduce((s, r) => s + r.net, 0), 10);
+  assert.equal(report.dup, 1);
+});

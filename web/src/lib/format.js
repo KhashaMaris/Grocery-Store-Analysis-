@@ -1,7 +1,12 @@
 /* Number and date formatting. The currency label is set once per file with setUnit(). */
 
+/* A currency label may only hold letters and currency symbols ("USD", "$", "€", "Rp"), at most 6.
+   It comes from the user's file, and the formatted numbers below go into the page's HTML,
+   so anything else (like "<" or quotes) is dropped here, before it can reach the page. */
+export const safeUnit = (u) => (String(u ?? '').match(/[\p{L}\p{Sc}]+/u)?.[0] ?? '').slice(0, 6);
+
 let unit = '';
-export const setUnit = (u) => { unit = u || ''; };
+export const setUnit = (u) => { unit = safeUnit(u); };
 export const getUnit = () => unit;
 
 const withUnit = (s) => (unit ? `${unit} ${s}` : s);

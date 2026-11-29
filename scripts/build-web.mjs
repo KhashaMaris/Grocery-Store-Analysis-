@@ -7,7 +7,7 @@
    node scripts/build-web.mjs            write dist/sales-import-dashboard.html
    node scripts/build-web.mjs --check    fail if dist/ is out of date with the source (used in CI)
    node scripts/build-web.mjs --watch    rebuild whenever web/ or shared/ changes */
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { existsSync, mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,10 +28,12 @@ function block(html, name) {
 async function render() {
   const page = readFileSync(join(WEB, 'index.html'), 'utf8');
 
+  // the built file is minified; the readable source stays in web/
   const [cssBlock, cssLinks] = block(page, 'css');
-  const css = [...cssLinks.matchAll(/href="([^"]+)"/g)]
-    .map(([, href]) => `/* ${href} */\n${readFileSync(join(WEB, href), 'utf8').trim()}`)
-    .join('\n\n');
+  const cssSource = [...cssLinks.matchAll(/href="([^"]+)"/g)]
+    .map(([, href]) => readFileSync(join(WEB, href), 'utf8'))
+    .join('\n');
+  const css = (await transform(cssSource, { loader: 'css', minify: true, charset: 'utf8' })).code.trim();
 
   const [jsBlock] = block(page, 'js');
   const bundle = await build({
@@ -41,6 +43,7 @@ async function render() {
     target: 'es2020',
     charset: 'utf8',
     legalComments: 'none',
+    minify: true,
     write: false,
   });
   // a literal "</script" inside the code would end the tag early

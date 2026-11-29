@@ -12,7 +12,7 @@
     "test": "node --test \"tests/web/**/*.test.js\""
   },
   "devDependencies": {
-    "esbuild": "0.24.0"
+    "esbuild": "0.25.0"
   },
   "engines": {
     "node": ">=20"

@@ -1,4 +1,5 @@
 import { detectDateOrder, parseDate } from './dates.js';
+import { safeUnit } from '../lib/format.js';
 import { neededCleaning, parseNumber } from './numbers.js';
 
 /* Turn the raw table into clean sales rows.
@@ -18,7 +19,9 @@ export function cleanRows(raw, map, opts, categoriser) {
     ? detectDateOrder(body.slice(0, 5000).map((r) => get(r, 'date')))
     : { order: opts.order, sure: true, iso: false };
 
-  const unit = opts.unit ?? detectUnit(body.slice(0, 2000).map((r) => get(r, 'net')));
+  const unit = opts.unit !== null && opts.unit !== undefined
+    ? safeUnit(opts.unit)
+    : detectUnit(body.slice(0, 2000).map((r) => get(r, 'net')));
 
   const rows = [];
   const seen = new Set();
@@ -62,13 +65,13 @@ export function cleanRows(raw, map, opts, categoriser) {
   return { rows, report, unit };
 }
 
-/* the currency label: the most common non-numeric text in the amount column ("USD", "$", "€") */
+/* the currency label: the most common run of letters or currency symbols in the amount column ("USD", "$", "€") */
 export function detectUnit(values) {
   const counts = {};
   for (const v of values) {
     if (typeof v !== 'string') continue;
-    const m = v.match(/[^\d\s.,()\-+%]+/);
-    if (m) counts[m[0]] = (counts[m[0]] || 0) + 1;
+    const u = safeUnit(v);
+    if (u) counts[u] = (counts[u] || 0) + 1;
   }
   return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
 }

@@ -5,25 +5,29 @@ Output columns: Day, Product title, Net sales, Net items sold, Category
 
     python -m sales_insights prepare "Sales export.xlsx" --out cleaned.csv
     # options: --sheet "Sheet1"  --map "Day=Order Date,Net sales=Amount"  --rules my_rules.json
-    #          --dayfirst / --monthfirst  --keep-duplicates
+    #          --dayfirst / --monthfirst  --drop-duplicates
 
 What it does automatically
 * finds the header row (exports often start with title lines) and matches column names by synonyms
 * parses numbers written as "1.234,50", "(12.00)", "USD 1,200" or "15%", and dates in common formats
-* drops blank rows, total/subtotal rows and exact duplicate rows (reported, not silent)
+* drops blank rows and total/subtotal rows, and reports exact duplicate rows (kept unless --drop-duplicates,
+  the same as the browser dashboard, because exports often list identical sales separately)
 * computes net sales from price x quantity, or gross - discounts - returns, when there is no net column
 * uses the file's category column if it is mostly filled, otherwise the shared keyword rules
   (shared/category_rules.json, the same rules the browser dashboard uses)
 * sums to one row per product per day, so every export ends up the same shape
 """
 import re
-import sys
 from pathlib import Path
 
 import pandas as pd
 
 from .numbers import to_number
-from .rules import DEFAULT_RULES, Categoriser
+from .rules import Categoriser
+
+
+class PrepareError(ValueError):
+    """The export could not be read or understood. The message says what to change."""
 
 SYNONYMS = {
     'Day': ['day', 'date', 'order date', 'sale date', 'sales date', 'transaction date', 'invoice date', 'created at',
@@ -62,7 +66,7 @@ def read_any(path, sheet):
             return raw, f'CSV, encoding {enc}'
         except UnicodeDecodeError:
             continue
-    sys.exit(f'Could not read {path}')
+    raise PrepareError(f'Could not read {path}: it is not a CSV in a known text encoding.')
 
 
 def find_header(raw):
@@ -81,7 +85,7 @@ def map_columns(columns, overrides):
     for target, source in overrides.items():
         match = [c for c in columns if norm(c) == norm(source)]
         if not match:
-            sys.exit(f'--map: column "{source}" not found. Columns are: {list(columns)}')
+            raise PrepareError(f'--map: column "{source}" not found. Columns are: {list(columns)}')
         found[target] = match[0]
         used.add(match[0])
     for target, words in SYNONYMS.items():  # exact synonym matches first, in priority order
@@ -116,23 +120,24 @@ def add_arguments(ap):
     ap.add_argument('--report', default=None, help='default: cleaning_report.md next to --out')
     ap.add_argument('--sheet', default=None)
     ap.add_argument('--map', dest='mapping', default='', help='force a mapping, e.g. "Day=Order Date,Net sales=Amount"')
-    ap.add_argument('--rules', default=str(DEFAULT_RULES),
+    ap.add_argument('--rules', default=None,
                     help='product type rules (JSON, same format as shared/category_rules.json)')
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--dayfirst', action='store_const', const=True, dest='dayfirst')
     g.add_argument('--monthfirst', action='store_const', const=False, dest='dayfirst')
-    ap.add_argument('--keep-duplicates', action='store_true')
+    ap.add_argument('--drop-duplicates', action='store_true',
+                    help='remove rows that are exact copies of another row (kept by default, like the browser dashboard)')
 
 
 def run(args):
     _, log, out_path, report = prepare(args.file, args.out, args.report, args.sheet, args.mapping,
-                                       args.rules, args.dayfirst, args.keep_duplicates)
+                                       args.rules, args.dayfirst, args.drop_duplicates)
     print('\n'.join(log))
     print(f'Wrote {out_path} and {report}')
 
 
-def prepare(file, out_file='cleaned.csv', report=None, sheet=None, mapping='', rules=DEFAULT_RULES,
-            dayfirst=None, keep_duplicates=False):
+def prepare(file, out_file='cleaned.csv', report=None, sheet=None, mapping='', rules=None,
+            dayfirst=None, drop_duplicates=False):
     """Clean one export. Writes the cleaned CSV and cleaning_report.md, and returns
     (cleaned DataFrame, report lines, output path, report path)."""
     categoriser = Categoriser.from_file(rules)
@@ -148,7 +153,7 @@ def prepare(file, out_file='cleaned.csv', report=None, sheet=None, mapping='', r
     cols = map_columns(df.columns, {k.strip(): v.strip() for k, v in overrides.items()})
     missing = [c for c in REQUIRED if c not in cols]
     if missing:
-        sys.exit(f'Could not find {missing}. Columns are: {list(df.columns)}. Use --map to point at them.')
+        raise PrepareError(f'Could not find {missing}. Columns are: {list(df.columns)}. Use --map to point at them.')
     log.append('Column mapping: ' + '; '.join(f'{k} ← "{v}"' for k, v in cols.items()) + '.')
 
     out = pd.DataFrame({'Day': df[cols['Day']], 'Product title': df[cols['Product title']]})
@@ -168,7 +173,7 @@ def prepare(file, out_file='cleaned.csv', report=None, sheet=None, mapping='', r
         out['Net sales'] = nums['Price'] * nums['Net items sold']
         log.append('No sales column: net = price × quantity.')
     else:
-        sys.exit('Could not find a sales amount (net sales, gross sales, or price + quantity). Use --map.')
+        raise PrepareError('Could not find a sales amount (net sales, gross sales, or price + quantity). Use --map.')
     if 'Net items sold' in nums:
         out['Net items sold'] = nums['Net items sold']
     else:
@@ -208,13 +213,16 @@ def prepare(file, out_file='cleaned.csv', report=None, sheet=None, mapping='', r
         log.append(f'Category taken from "{cols["Category"]}" ({cat.isna().sum():,} blanks set to Uncategorised).')
     else:
         out['Category'] = out['Product title'].map(categoriser.type_of)
-        log.append(f'Category column missing or mostly empty: assigned with keyword rules ({Path(rules).name}).')
+        log.append(f'Category column missing or mostly empty: assigned with keyword rules ({Path(rules).name if rules else 'category_rules.json'}).')
 
-    if not keep_duplicates:
-        dup = out.duplicated()
-        if dup.sum():
-            log.append(f'Dropped {int(dup.sum()):,} exact duplicate rows (use --keep-duplicates if they are genuine repeat sales).')
-        out = out[~dup]
+    dup = out.duplicated()
+    if dup.sum():
+        if drop_duplicates:
+            out = out[~dup]
+            log.append(f'Dropped {int(dup.sum()):,} exact duplicate rows (--drop-duplicates).')
+        else:
+            log.append(f'Kept {int(dup.sum()):,} rows that are exact copies of another row, since exports often list '
+                       f'identical sales separately (use --drop-duplicates to remove them).')
 
     clean = (out.groupby(['Day', 'Product title'], as_index=False)
                 .agg(**{'Net sales': ('Net sales', 'sum'), 'Net items sold': ('Net items sold', 'sum'),
