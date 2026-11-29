@@ -1,17 +1,38 @@
-# Whitelist: ignore everything, then allow only files that hold no store data.
-# The local analysis ("Sales analysis/") has the real sales data baked into its
-# CSVs, JSON, HTML pages, screenshots and even some script text, so it never goes in.
+# Whitelist: ignore everything, then allow only the project's own files.
+# The local analysis ("Sales analysis/") has real sales data in its CSVs, JSON, HTML pages,
+# screenshots and even some script text, so it must never be committed.
 /*
 !/.gitignore
+!/.editorconfig
+!/.github/
 !/README.md
 !/LICENSE
-!/import-dashboard/
+!/package.json
+!/package-lock.json
+!/pyproject.toml
+!/uv.lock
+!/demo/
+!/dist/
+!/docs/
+!/python/
+!/scripts/
+!/shared/
+!/tests/
+!/web/
 
-# Inside the import dashboard: never commit a data file, even one dropped in by accident.
-/import-dashboard/**/*.csv
-/import-dashboard/**/*.tsv
-/import-dashboard/**/*.xlsx
-/import-dashboard/**/*.xls
-/import-dashboard/**/*.json
-/import-dashboard/**/*.png
-/import-dashboard/**/*.zip
+# Never commit a data file inside the project folders, even one saved there by accident...
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.zip
+/*/**/*.json
+# ...except these, which hold no store data: the invented demo data, the shared rules and test cases.
+!/demo/replica-sales.csv
+!/shared/*.json
+
+# Tool output
+__pycache__/
+*.egg-info/
+.pytest_cache/
+node_modules/

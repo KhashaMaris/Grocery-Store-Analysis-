@@ -1,0 +1,49 @@
+/* Insight cards: evidence colours, card grid and chart styles. Inserted into dashboard.css at build time. */
+:root { --d-pos: #16A34A; --d-neg: #DC2626; --d-weak: #B45309; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --d-pos: #4ADE80; --d-neg: #F87171; --d-weak: #FBBF24; } }
+:root[data-theme="light"] { --d-pos: #16A34A; --d-neg: #DC2626; --d-weak: #B45309; }
+:root[data-theme="dark"] { --d-pos: #4ADE80; --d-neg: #F87171; --d-weak: #FBBF24; }
+.lead-note { color: var(--d-muted); font-size: 13px; margin: 0 0 12px; }
+.igrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.icard { background: var(--d-card); border: 1px solid var(--d-border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; min-width: 0; }
+.ihead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.isec { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--d-muted); }
+.ev { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; cursor: help; }
+.ev-strong { background: rgba(22,163,74,.14); color: var(--d-pos); }
+.ev-mod { background: var(--d-accent-soft); color: var(--d-accent); }
+.ev-weak { background: rgba(245,158,11,.16); color: var(--d-weak); }
+.ev-none, .ev-desc { background: var(--d-bar-fee); color: var(--d-muted); }
+.icard h3 { font-size: 15px; line-height: 1.35; margin: 0; }
+.ival { margin: 6px 0 10px; color: var(--d-muted); font-size: 12.5px; }
+.ival b { font-size: 22px; color: var(--d-fg); margin-right: 6px; }
+.ichart { margin: 2px 0 12px; min-height: 40px; }
+.implies { font-size: 13px; background: var(--d-accent-soft); border-radius: 8px; padding: 9px 11px; margin-top: auto; }
+.implies .t, .infer .t, .tk .t { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--d-accent); margin-bottom: 2px; }
+.icard details { margin-top: 8px; font-size: 12.5px; color: var(--d-muted); }
+.icard summary { cursor: pointer; }
+.icard details p { margin: 6px 0 0; }
+.ilegend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11.5px; color: var(--d-muted); margin-bottom: 6px; }
+.ilegend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.sec-h { font-size: 15px; margin: 4px 0 10px; }
+.takeaways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tk { background: var(--d-card); border: 1px solid var(--d-border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tk h3 { font-size: 14px; line-height: 1.35; margin: 0; }
+.tk p { font-size: 12.5px; color: var(--d-muted); margin: 0; }
+.tk button { align-self: flex-start; margin-top: auto; appearance: none; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--d-accent); cursor: pointer; }
+.infer { margin-top: 12px; border-top: 1px solid var(--d-border); padding-top: 10px; font-size: 13px; }
+.infer ul { margin: 4px 0 0; padding-left: 18px; }
+.infer li { margin: 4px 0; }
+.icard.wide { grid-column: 1 / -1; }
+.ctitle { font-size: 12.5px; font-weight: 600; color: var(--d-fg); margin: 2px 0 6px; padding-top: 8px; border-top: 1px solid var(--d-border); }
+.tag.cls-A { background: rgba(22,163,74,.14); color: var(--d-pos); }
+.tag.cls-B { background: var(--d-accent-soft); color: var(--d-accent); }
+.tag.cls-C { background: var(--d-bar-fee); color: var(--d-muted); }
+.ifilter { max-width: 100%; overflow-x: auto; }
+.ifilter button { white-space: nowrap; }
+.stats-wrap { overflow-x: auto; margin: 0 -2px; }
+table.stats-t { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+table.stats-t th { font-size: 10.5px; cursor: help; text-align: right; padding: 6px 8px; }
+table.stats-t td { text-align: right; padding: 6px 8px; white-space: nowrap; border-bottom: 1px solid var(--d-border); }
+table.stats-t th:first-child, table.stats-t td:first-child { text-align: left; position: sticky; left: 0; background: var(--d-card); white-space: normal; min-width: 150px; }
+table.stats-t td.hl { color: var(--d-accent); font-weight: 700; }
+@media (max-width: 860px) { .igrid, .takeaways { grid-template-columns: minmax(0, 1fr); } }
